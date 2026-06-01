@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>G1 v0 — 3D Model Viewer</title>
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+  }
+}
+</script>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #1a1a2e; color: #eee; overflow: hidden; }
+#container { position: absolute; top: 0; left: 0; width: 100vw; height: 100vh; }
+
+#info-panel {
+  position: absolute; top: 20px; left: 20px; z-index: 10;
+  background: rgba(0,0,0,0.75); border-radius: 12px; padding: 16px 20px;
+  backdrop-filter: blur(8px); max-width: 300px;
+  border: 1px solid rgba(255,255,255,0.1);
+}
+#info-panel h1 { font-size: 17px; font-weight: 600; margin-bottom: 4px; }
+#info-panel .sub { font-size: 12px; color: #999; margin-bottom: 8px; }
+#info-panel .stats { font-size: 12px; color: #aaa; line-height: 1.6; }
+#info-panel .stats span { color: #6cf; }
+
+#model-selector {
+  position: absolute; top: 20px; right: 20px; z-index: 10;
+  display: flex; flex-direction: column; gap: 8px; align-items: flex-end;
+}
+#model-selector select {
+  background: rgba(0,0,0,0.7); border: 1px solid rgba(255,255,255,0.15);
+  color: #eee; padding: 8px 14px; border-radius: 8px; font-size: 13px;
+  backdrop-filter: blur(4px); cursor: pointer; outline: none;
+}
+#model-selector select:hover { border-color: #6cf; }
+#model-selector a {
+  background: rgba(0,0,0,0.6); border: 1px solid rgba(255,255,255,0.15);
+  color: #ccc; padding: 6px 14px; border-radius: 8px; font-size: 12px; text-decoration: none;
+  backdrop-filter: blur(4px); transition: all 0.2s; text-align: center;
+}
+#model-selector a:hover { background: rgba(100,200,255,0.2); color: #fff; }
+
+#controls {
+  position: absolute; bottom: 30px; left: 50%; transform: translateX(-50%); z-index: 10;
+  display: flex; gap: 10px;
+}
+#controls button {
+  background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.2);
+  color: #eee; padding: 8px 16px; border-radius: 8px; cursor: pointer;
+  font-size: 13px; backdrop-filter: blur(4px); transition: all 0.2s;
+}
+#controls button:hover { background: rgba(255,255,255,0.2); }
+#controls button.active { background: rgba(100,200,255,0.3); border-color: #6cf; }
+
+#loading {
+  position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%); z-index: 20;
+  text-align: center;
+}
+.loader { width: 48px; height: 48px; border: 4px solid rgba(255,255,255,0.1); border-top: 4px solid #6cf; border-radius: 50%; animation: spin 1s linear infinite; margin: 0 auto 12px; }
+@keyframes spin { to { transform: rotate(360deg); } }
+#loading p { font-size: 14px; color: #999; }
+</style>
+</head>
+<body>
+
+<div id="loading">
+  <div class="loader"></div>
+  <p>Loading 3D Model...</p>
+</div>
+
+<div id="model-selector">
+  <select id="model-picker">
+    <option value="brighton">🏖️ Brighton Beach (Aerial)</option>
+    <option value="banana">🍌 Banana (Close-range)</option>
+    <option value="mygla">🚁 Mygla (Drone - 29 photos)</option>
+    <option value="copr">📷 Copr (Canon DSLR - 41 photos)</option>
+    <option value="aukerman">🛩️ Aukerman (Aerial - 71 photos)</option>
+    <option value="sheffield">🌳 Sheffield Park (Aerial - 77 photos)</option>
+  </select>
+  <a id="gallery-link" href="gallery.html?model=brighton">📷 Gallery</a>
+  <a href="index.html">🏠 Portfolio</a>
+</div>
+
+<div id="info-panel">
+  <h1 id="model-title">🏖️ Brighton Beach</h1>
+  <div class="sub" id="model-sub">ODM v0 — Aerial Photogrammetry</div>
+  <div class="stats" id="stats-display">
+    <div>Faces: <span id="face-count">-</span></div>
+    <div>Vertices: <span id="vert-count">-</span></div>
+    <div>Textures: <span id="tex-count">-</span></div>
+  </div>
+</div>
+
+<div id="controls">
+  <button id="btn-reset" class="active">🎯 Reset View</button>
+  <button id="btn-wireframe">🔲 Wireframe</button>
+  <button id="btn-auto-rotate">🔄 Auto Rotate</button>
+</div>
+
+<div id="container"></div>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { OBJLoader } from 'three/addons/loaders/OBJLoader.js';
+import { MTLLoader } from 'three/addons/loaders/MTLLoader.js';
+
+const MODELS = {
+  brighton: {
+    name: '🏖️ Brighton Beach',
+    sub: '18 photos · Aerial · DJI FC300S',
+    mtl: 'brighton-model/odm_textured_model_geo.mtl',
+    obj: 'brighton-model/odm_textured_model_geo.obj',
+    camPos: [50, 40, 80],
+    gridY: -5,
+    gridSize: 200,
+  },
+  banana: {
+    name: '🍌 Banana',
+    sub: '16 photos · Close-range · Nikon D300S',
+    mtl: 'banana-model/odm_textured_model_geo.mtl',
+    obj: 'banana-model/odm_textured_model_geo.obj',
+    camPos: [3, 2, 4],
+    gridY: -0.5,
+    gridSize: 10,
+  },
+  copr: {
+    name: 'Copr',
+    sub: '41 photos · Canon DSLR · No GPS',
+    mtl: 'copr-model/odm_textured_model_geo.mtl',
+    obj: 'copr-model/odm_textured_model_geo.obj',
+    camPos: [40, 30, 80],
+    gridY: -8,
+    gridSize: 150,
+  },
+  aukerman: {
+    name: 'Aukerman',
+    sub: '71 photos · Aerial · Sony DSC · GPS',
+    mtl: 'aukerman-model/odm_textured_model_geo.mtl',
+    obj: 'aukerman-model/odm_textured_model_geo.obj',
+    camPos: [400, 300, 500],
+    gridY: -200,
+    gridSize: 1000,
+  },
+  sheffield: {
+    name: 'Sheffield Park',
+    sub: '77 photos · Aerial · DJI · GPS · Urban',
+    mtl: 'sheffield-model/odm_textured_model_geo.mtl',
+    obj: 'sheffield-model/odm_textured_model_geo.obj',
+    camPos: [300, 200, 400],
+    gridY: -150,
+    gridSize: 800,
+  },
+  mygla: {
+    name: '🚁 Mygla',
+    sub: '29 photos · Drone · DJI FC300C · GPS',
+    mtl: 'mygla-model/odm_textured_model_geo.mtl',
+    obj: 'mygla-model/odm_textured_model_geo.obj',
+    camPos: [60, 50, 100],
+    gridY: -10,
+    gridSize: 200,
+  }
+};
+
+let currentModel = 'brighton';
+let scene, camera, renderer, controls;
+let modelGroup = null;
+
+// Get model from URL param
+const params = new URLSearchParams(location.search);
+const urlModel = params.get('model');
+if (urlModel && MODELS[urlModel]) currentModel = urlModel;
+
+function init() {
+  const container = document.getElementById('container');
+  
+  scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x1a1a2e);
+  camera = new THREE.PerspectiveCamera(45, window.innerWidth/window.innerHeight, 0.1, 1000);
+  
+  renderer = new THREE.WebGLRenderer({ antialias: true });
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.2;
+  container.appendChild(renderer.domElement);
+
+  controls = new OrbitControls(camera, renderer.domElement);
+  controls.enableDamping = true;
+  controls.dampingFactor = 0.1;
+  controls.autoRotate = false;
+  controls.autoRotateSpeed = 0.8;
+  controls.target.set(0, 0, 0);
+  controls.maxPolarAngle = Math.PI / 2;
+
+  scene.add(new THREE.AmbientLight(0x404060, 0.5));
+  const dirLight = new THREE.DirectionalLight(0xffeedd, 2);
+  dirLight.position.set(50, 100, 50); scene.add(dirLight);
+  scene.add(new THREE.DirectionalLight(0x4488ff, 0.5).position.set(-50, 30, -50));
+
+  document.getElementById('btn-reset').addEventListener('click', resetView);
+  document.getElementById('btn-wireframe').addEventListener('click', toggleWireframe);
+  document.getElementById('btn-auto-rotate').addEventListener('click', toggleAutoRotate);
+  document.getElementById('model-picker').addEventListener('change', (e) => switchModel(e.target.value));
+  
+  // Set initial picker value
+  document.getElementById('model-picker').value = currentModel;
+  
+  loadModel(currentModel);
+  animate();
+}
+
+function resetView() {
+  const cfg = MODELS[currentModel];
+  camera.position.set(...cfg.camPos);
+  controls.target.set(0, 0, 0);
+  controls.update();
+}
+
+function toggleWireframe() {
+  this.classList.toggle('active');
+  const on = this.classList.contains('active');
+  if (modelGroup) {
+    modelGroup.traverse((child) => {
+      if (child.isMesh && child.material) {
+        const mats = Array.isArray(child.material) ? child.material : [child.material];
+        mats.forEach(m => m.wireframe = on);
+      }
+    });
+  }
+}
+
+function toggleAutoRotate() {
+  this.classList.toggle('active');
+  controls.autoRotate = this.classList.contains('active');
+}
+
+function removeGrid() {
+  scene.children = scene.children.filter(c => !(c instanceof THREE.GridHelper));
+}
+
+function switchModel(name) {
+  currentModel = name;
+  document.getElementById('gallery-link').href = `gallery.html?model=${name}`;
+  history.replaceState(null, '', `?model=${name}`);
+  loadModel(name);
+}
+
+function loadModel(name) {
+  const cfg = MODELS[name];
+  if (!cfg) return;
+  
+  if (modelGroup) { scene.remove(modelGroup); modelGroup = null; }
+  
+  document.getElementById('model-title').textContent = cfg.name;
+  document.getElementById('model-sub').textContent = cfg.sub;
+  document.getElementById('face-count').textContent = '-';
+  document.getElementById('vert-count').textContent = '-';
+  document.getElementById('tex-count').textContent = '-';
+  document.getElementById('btn-wireframe').classList.remove('active');
+  
+  removeGrid();
+  const grid = new THREE.GridHelper(cfg.gridSize, 20, 0x4488ff, 0x334466);
+  grid.position.y = cfg.gridY;
+  scene.add(grid);
+  
+  document.getElementById('loading').style.display = 'block';
+  document.querySelector('#loading p').textContent = `Loading ${cfg.name}...`;
+  
+  camera.position.set(...cfg.camPos);
+  controls.target.set(0, 0, 0);
+  controls.minDistance = cfg.gridSize * 0.05;
+  controls.maxDistance = cfg.gridSize * 2;
+  
+  new MTLLoader().setMaterialOptions({ side: THREE.DoubleSide }).load(cfg.mtl, (materials) => {
+    materials.preload();
+    new OBJLoader().setMaterials(materials).load(cfg.obj, (object) => {
+      const box = new THREE.Box3().setFromObject(object);
+      const center = box.getCenter(new THREE.Vector3());
+      const size = box.getSize(new THREE.Vector3());
+      const scale = (cfg.gridSize * 0.4) / Math.max(size.x, size.y, size.z);
+      object.position.sub(center);
+      object.position.y += size.y * scale / 2 - cfg.gridY;
+      object.scale.setScalar(scale);
+      
+      modelGroup = object;
+      scene.add(object);
+      
+      let faces = 0, verts = 0, texCount = 0;
+      object.traverse((child) => {
+        if (child.isMesh) {
+          if (child.geometry.index) faces += child.geometry.index.count / 3;
+          else if (child.geometry.attributes.position) faces += child.geometry.attributes.position.count / 3;
+          verts += child.geometry.attributes.position ? child.geometry.attributes.position.count : 0;
+          if (child.material) {
+            const mats = Array.isArray(child.material) ? child.material : [child.material];
+            texCount += mats.filter(m => m.map).length;
+          }
+        }
+      });
+      document.getElementById('face-count').textContent = Math.round(faces).toLocaleString();
+      document.getElementById('vert-count').textContent = Math.round(verts).toLocaleString();
+      document.getElementById('tex-count').textContent = texCount;
+      document.getElementById('loading').style.display = 'none';
+    },
+    (xhr) => {
+      if (xhr.total) {
+        const pct = Math.round(xhr.loaded / xhr.total * 100);
+        document.querySelector('#loading p').textContent = `Loading ${cfg.name}... ${pct}%`;
+      }
+    },
+    (err) => {
+      document.querySelector('#loading p').textContent = 'Failed to load model';
+      console.error(err);
+    });
+  });
+}
+
+function animate() {
+  requestAnimationFrame(animate);
+  controls.update();
+  renderer.render(scene, camera);
+}
+
+window.addEventListener('resize', () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
+
+init();
+</script>
+</body>
+</html>

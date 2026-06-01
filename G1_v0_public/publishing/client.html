@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>云端测绘 — 无人机航测 · 3D 建模 · AI 巡检</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Noto Sans SC', sans-serif; background: #0a0a14; color: #e0e0e0; line-height: 1.6; }
+
+/* Hero */
+.hero {
+  min-height: 80vh; display: flex; flex-direction: column; justify-content: center;
+  padding: 80px 40px; position: relative; overflow: hidden;
+  background: linear-gradient(135deg, #0a0a14 0%, #1a1a3e 50%, #0a0a14 100%);
+}
+.hero::before {
+  content: ''; position: absolute; top: -50%; left: -50%; width: 200%; height: 200%;
+  background: radial-gradient(ellipse at 30% 50%, rgba(68,136,255,0.08) 0%, transparent 50%),
+              radial-gradient(ellipse at 70% 50%, rgba(100,200,255,0.05) 0%, transparent 50%);
+}
+.hero-content { max-width: 800px; position: relative; z-index: 1; }
+.hero h1 { font-size: clamp(32px, 5vw, 56px); font-weight: 700; line-height: 1.2; margin-bottom: 16px; }
+.hero h1 span { background: linear-gradient(135deg, #6cf, #48f); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+.hero p { font-size: clamp(16px, 2vw, 20px); color: #888; max-width: 600px; margin-bottom: 32px; }
+.hero-badges { display: flex; gap: 16px; flex-wrap: wrap; }
+.hero-badges .badge {
+  background: rgba(68,136,255,0.1); border: 1px solid rgba(68,136,255,0.25);
+  padding: 8px 16px; border-radius: 20px; font-size: 13px; color: #8af;
+}
+
+/* Nav */
+nav {
+  position: fixed; top: 0; width: 100%; z-index: 100;
+  background: rgba(10,10,20,0.85); backdrop-filter: blur(12px);
+  border-bottom: 1px solid rgba(255,255,255,0.06);
+  padding: 12px 40px; display: flex; justify-content: space-between; align-items: center;
+}
+nav .logo { font-weight: 700; font-size: 18px; color: #fff; }
+nav .logo span { color: #6cf; }
+nav a { color: #888; text-decoration: none; margin-left: 24px; font-size: 14px; transition: color 0.2s; }
+nav a:hover { color: #fff; }
+
+/* Section */
+.section { padding: 80px 40px; max-width: 1200px; margin: 0 auto; }
+.section-title { font-size: 28px; font-weight: 700; margin-bottom: 8px; }
+.section-sub { color: #666; font-size: 15px; margin-bottom: 48px; }
+
+/* Services */
+.services { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 24px; }
+.service-card {
+  background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.08);
+  border-radius: 16px; padding: 28px; transition: all 0.3s;
+}
+.service-card:hover { background: rgba(255,255,255,0.06); border-color: rgba(68,136,255,0.3); transform: translateY(-2px); }
+.service-card .icon { font-size: 32px; margin-bottom: 12px; }
+.service-card h3 { font-size: 18px; margin-bottom: 8px; }
+.service-card p { font-size: 14px; color: #888; line-height: 1.7; }
+.service-card .tag {
+  display: inline-block; margin-top: 12px; padding: 4px 10px; border-radius: 6px;
+  font-size: 11px; background: rgba(68,136,255,0.1); color: #6cf; border: 1px solid rgba(68,136,255,0.2);
+}
+
+/* Cases */
+.case-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 24px; }
+.case-card {
+  background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.08);
+  border-radius: 16px; overflow: hidden; transition: all 0.3s;
+}
+.case-card:hover { border-color: rgba(68,136,255,0.3); transform: translateY(-2px); }
+.case-preview {
+  height: 180px; display: flex; align-items: center; justify-content: center;
+  font-size: 48px; position: relative;
+}
+.case-body { padding: 20px 24px; }
+.case-body h3 { font-size: 17px; margin-bottom: 4px; }
+.case-body .type { font-size: 12px; color: #6cf; margin-bottom: 10px; }
+.case-body .stat-row { display: flex; gap: 16px; font-size: 12px; color: #888; margin-bottom: 12px; }
+.case-body .stat-row span { color: #aaa; }
+.case-body .desc { font-size: 13px; color: #777; line-height: 1.6; margin-bottom: 14px; }
+.case-links { display: flex; gap: 8px; }
+.case-links a {
+  padding: 6px 12px; border-radius: 6px; font-size: 12px; text-decoration: none;
+  border: 1px solid rgba(255,255,255,0.15); color: #aaa; transition: all 0.2s;
+}
+.case-links a:hover { background: rgba(68,136,255,0.1); border-color: rgba(68,136,255,0.3); color: #fff; }
+
+/* Process */
+.process-steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 24px; counter-reset: step; }
+.process-step {
+  text-align: center; padding: 24px 16px; position: relative;
+  background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.06);
+  border-radius: 12px;
+}
+.process-step::before {
+  counter-increment: step; content: counter(step);
+  display: block; width: 36px; height: 36px; line-height: 36px; margin: 0 auto 12px;
+  background: rgba(68,136,255,0.15); border-radius: 50%; font-size: 14px; font-weight: 700; color: #6cf;
+}
+.process-step h4 { font-size: 15px; margin-bottom: 6px; }
+.process-step p { font-size: 12px; color: #777; }
+
+/* Pricing hint */
+.pricing-note {
+  background: rgba(68,136,255,0.05); border: 1px solid rgba(68,136,255,0.15);
+  border-radius: 12px; padding: 24px; margin-top: 32px; text-align: center;
+}
+.pricing-note p { font-size: 14px; color: #888; }
+.pricing-note a { color: #6cf; }
+
+/* Contact */
+.contact-box {
+  background: linear-gradient(135deg, rgba(68,136,255,0.05), rgba(100,200,255,0.05));
+  border: 1px solid rgba(68,136,255,0.2); border-radius: 16px;
+  padding: 40px; text-align: center; max-width: 600px; margin: 0 auto;
+}
+.contact-box h3 { font-size: 22px; margin-bottom: 8px; }
+.contact-box p { color: #888; font-size: 14px; margin-bottom: 20px; }
+.contact-box .contact-item { font-size: 14px; color: #aaa; margin: 6px 0; }
+
+/* Footer */
+footer { text-align: center; padding: 40px; color: #444; font-size: 12px; border-top: 1px solid rgba(255,255,255,0.05); }
+footer a { color: #888; text-decoration: none; }
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="logo"><span>✦</span> AeroInspect</div>
+  <div>
+    <a href="#services">服务</a>
+    <a href="#cases">案例</a>
+    <a href="#process">流程</a>
+    <a href="#contact">联系</a>
+  </div>
+</nav>
+
+<!-- Hero -->
+<section class="hero">
+  <div class="hero-content">
+    <h1>航测 · 建模 · 巡检<br><span>一个人工智能驱动的<br>3D 空间数据服务</span></h1>
+    <p>从无人机航拍到三维模型，从 AI 自动巡检到缺陷标注。为中小工程、设施管理、资产数字化提供专业级空间数据服务。</p>
+    <div class="hero-badges">
+      <div class="badge">📸 摄影测量 3D 建模</div>
+      <div class="badge">🗺️ 正射影像 · 点云</div>
+      <div class="badge">🤖 AI 视觉巡检复核</div>
+      <div class="badge">📊 在线 3D 查看</div>
+    </div>
+  </div>
+</section>
+
+<!-- Services -->
+<section class="section" id="services">
+  <h2 class="section-title">服务</h2>
+  <p class="section-sub">从原始照片到可交付的空间数据，一套完整的数字化服务</p>
+  <div class="services">
+    <div class="service-card">
+      <div class="icon">✈️</div>
+      <h3>无人机航测</h3>
+      <p>提供航测规划、数据采集、三维重建一站式服务。输出高精度正射影像（GeoTIFF）、数字表面模型（DSM）、密集点云（LAS）和纹理 3D 模型（OBJ）。</p>
+      <div class="tag">精度 5-20 cm/px</div>
+      <div class="tag">面积 ≤ 50 公顷</div>
+    </div>
+    <div class="service-card">
+      <div class="icon">🏛️</div>
+      <h3>地面 & 近景建模</h3>
+      <p>手机、相机拍摄的照片即可生成精细 3D 模型。适用于文物数字化、产品展示、室内空间记录、小型物体逆向建模。</p>
+      <div class="tag">有 / 无 GPS 均可</div>
+      <div class="tag">20-200 张照片</div>
+    </div>
+    <div class="service-card">
+      <div class="icon">🔍</div>
+      <h3>AI 巡检 + 缺陷标注</h3>
+      <p>无人机自主巡飞，搭载计算机视觉初筛 + 阿里云百炼 VLM 图像复核，自动检测裂缝、异物、线缆异常。结果直接叠加在 3D 模型上。</p>
+      <div class="tag">OpenCV 初筛</div>
+      <div class="tag">百炼 VLM 复核</div>
+    </div>
+    <div class="service-card">
+      <div class="icon">📊</div>
+      <h3>数据交付 & 可视化</h3>
+      <p>交付标准数据包（OBJ / TIFF / LAS / PDF），并提供在线 3D 查看器，支持模型浏览、测量标注、巡检结果叠加、分享链接。</p>
+      <div class="tag">在线查看</div>
+      <div class="tag">标准交付包</div>
+    </div>
+  </div>
+</section>
+
+<!-- Process -->
+<section class="section" id="process">
+  <h2 class="section-title">合作流程</h2>
+  <p class="section-sub">简单的四步，从照片到可用的三维数据</p>
+  <div class="process-steps">
+    <div class="process-step">
+      <h4>提交数据</h4>
+      <p>无人机 / 手机 / 相机拍摄的照片，打包发来</p>
+    </div>
+    <div class="process-step">
+      <h4>快速验证</h4>
+      <p>收到后 1 小时内评估数据质量，确认可行性</p>
+    </div>
+    <div class="process-step">
+      <h4>处理生成</h4>
+      <p>ODM 全自动处理 + 人工质检，出模型和报告</p>
+    </div>
+    <div class="process-step">
+      <h4>交付上线</h4>
+      <p>交付数据包 + 在线查看链接，随时可访问</p>
+    </div>
+  </div>
+  <div class="pricing-note">
+    <p>📮 按项目报价，根据照片数量、面积、精度要求浮动。<br>首次合作可免费试处理一个小型案例（≤ 30 张照片）。</p>
+  </div>
+</section>
+
+<!-- Cases -->
+<section class="section" id="cases">
+  <h2 class="section-title">案例</h2>
+  <p class="section-sub">已处理的真实数据项目，每个都可以在线查看</p>
+  <div class="case-grid" id="case-grid"></div>
+</section>
+
+<!-- Contact -->
+<section class="section" id="contact">
+  <h2 class="section-title">联系</h2>
+  <p class="section-sub">有项目需要讨论？直接联系</p>
+  <div class="contact-box">
+    <h3>📩 开始合作</h3>
+    <p>发送照片压缩包 + 需求说明，我会在 24 小时内回复评估</p>
+    <div class="contact-item">📧 微信 / Telegram 联系（待补充）</div>
+    <div class="contact-item">⏱ 典型项目交付周期：1-3 个工作日</div>
+    <div class="contact-item">💳 支持：微信 / 支付宝 / 银行转账</div>
+  </div>
+</section>
+
+<footer>
+  <p>© 2026 AeroInspect · 航测 · 建模 · AI 巡检</p>
+</footer>
+
+<script>
+const models = {
+  sheffield: {
+    icon: '🌳',
+    name: 'Sheffield Park',
+    type: 'DJI Phantom · 有 GPS · 77 张 · 城市公园',
+    stats: '📸 77 张 · 📦 131 MB · ✅ 100% 参与',
+    desc: 'DJI Phantom 航拍城市公园场景。验证了建筑/植被混合场景、高密度航线的处理能力。DJI 照片在低内存环境下表现稳定，纹理未出现 OOM。',
+    viewer: 'viewer.html?model=sheffield',
+    gallery: 'gallery.html?model=sheffield',
+  },
+  aukerman: {
+    icon: '🛩️',
+    name: 'Aukerman 场地航测',
+    type: '无人机航拍 · 有 GPS · 71 张',
+    stats: '📸 71 张 · 📦 259 MB · 📐 120,324 m² · ✅ 100% 参与',
+    desc: '索尼 DSC 卡片机航拍，覆盖约 12 公顷场地。输出含大地坐标的正射影像与纹理 3D 模型。展示了标准航测全流程交付能力。',
+    viewer: 'viewer.html?model=aukerman',
+    gallery: 'gallery.html?model=aukerman',
+    inspection: 'inspection-viewer.html',
+  },
+  mygla: {
+    icon: '🚁',
+    name: 'Mygla 无人机航测',
+    type: 'DJI 无人机 · 有 GPS · 29 张',
+    stats: '📸 29 张 · 📦 49 MB · 📐 1,085 m² · ✅ 100% 参与',
+    desc: 'DJI FC300C 航拍，小型场地快速建模。验证了有 GPS 航测的标准处理流程。',
+    viewer: 'viewer.html?model=mygla',
+    gallery: 'gallery.html?model=mygla',
+  },
+  brighton: {
+    icon: '🏖️',
+    name: 'Brighton Beach',
+    type: 'DJI 航拍 · 有 GPS · 18 张',
+    stats: '📸 18 张 · 📐 7,031 m² · ✅ 入门验证',
+    desc: '首个完整跑通的航测数据集。验证了 ODM 全链路从原始照片到在线 3D 查看的可行性。',
+    viewer: 'viewer.html?model=brighton',
+    gallery: 'gallery.html?model=brighton',
+  },
+  copr: {
+    icon: '📷',
+    name: 'Copr 室内近景',
+    type: 'Canon 单反 · 无 GPS · 41 张',
+    stats: '📸 41 张 · 📦 46 MB · ✅ 95% 参与 · 无 GPS',
+    desc: '41 张 Canon 单反近景照片，无 GPS。验证了低内存环境下的参数调优与 OOM 修复方案。',
+    viewer: 'viewer.html?model=copr',
+    gallery: 'gallery.html?model=copr',
+  },
+  banana: {
+    icon: '🍌',
+    name: 'Banana 近景',
+    type: 'Nikon 单反 · 无 GPS · 16 张',
+    stats: '📸 16 张 · 📦 14 MB · ⚠️ 87.5% 参与（底线测试）',
+    desc: '基准测试数据集。16 张照片是摄影测量的最低门槛，验证了极小数据量的处理能力。',
+    viewer: 'viewer.html?model=banana',
+    gallery: 'gallery.html?model=banana',
+  },
+};
+
+// Color schemes for each case
+const colors = [
+  'linear-gradient(135deg, #1a2a4e, #0f1a2e)',
+  'linear-gradient(135deg, #1a3a2a, #0f1a1a)',
+  'linear-gradient(135deg, #1a3a5c, #0f1a2e)',
+  'linear-gradient(135deg, #3a1a2a, #1a0f1a)',
+  'linear-gradient(135deg, #3a2a1a, #1a1a0f)',
+];
+
+function init() {
+  const grid = document.getElementById('case-grid');
+  let idx = 0;
+  for (const [key, m] of Object.entries(models)) {
+    const card = document.createElement('div');
+    card.className = 'case-card';
+
+    const viewerUrl = m.viewer;
+    const galleryUrl = m.gallery;
+
+    card.innerHTML = `
+      <div class="case-preview" style="background: ${colors[idx % colors.length]}">
+        <a href="${viewerUrl}" style="text-decoration:none;color:inherit">${m.icon}</a>
+      </div>
+      <div class="case-body">
+        <h3>${m.name}</h3>
+        <div class="type">${m.type}</div>
+        <div class="stat-row">${m.stats.split('·').map(s => `<span>· ${s.trim()}</span>`).join('')}</div>
+        <div class="desc">${m.desc}</div>
+        <div class="case-links">
+          <a href="${viewerUrl}">🎯 3D 查看</a>
+          <a href="${galleryUrl}">📷 详情</a>
+          ${m.inspection ? `<a href="${m.inspection}" style="border-color: rgba(255,100,100,0.3); color: #f88;">🔍 巡检联动</a>` : ''}
+        </div>
+      </div>
+    `;
+    grid.appendChild(card);
+    idx++;
+  }
+}
+
+init();
+</script>
+</body>
+</html>

@@ -1,0 +1,45 @@
+﻿# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+.Python
+.venv/
+venv/
+tello_env/
+.env
+.env.*
+
+# OS / editors
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Logs / temp
+*.log
+*.tmp
+*.bak
+
+# Local heavy/generated data
+WebODM/
+tello_project/
+data/
+**/node_modules/
+
+# Photogrammetry/heavy outputs - use Git LFS or release artifacts if needed
+*.laz
+*.las
+*.tif
+*.tiff
+*.mp4
+*.mov
+*.avi
+*.mkv
+*.m4v
+
+# Keep generated model artifacts out by default; selectively force-add small demo assets if needed
+*.obj
+*.mtl
+
+G1_v0_public/publishing/*-model/

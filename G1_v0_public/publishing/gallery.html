@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>G1 v0 — Gallery</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #1a1a2e; color: #eee; min-height: 100vh; }
+.container { max-width: 1200px; margin: 0 auto; padding: 40px 20px; }
+header { margin-bottom: 40px; }
+header h1 { font-size: 28px; font-weight: 700; margin-bottom: 8px; }
+header p { color: #999; font-size: 15px; }
+.gallery { display: grid; grid-template-columns: repeat(auto-fit, minmax(400px, 1fr)); gap: 24px; margin-bottom: 40px; }
+.card { background: rgba(255,255,255,0.05); border-radius: 12px; overflow: hidden; border: 1px solid rgba(255,255,255,0.08); }
+.card img { width: 100%; display: block; }
+.card-body { padding: 16px; }
+.card-body h3 { font-size: 16px; margin-bottom: 4px; }
+.card-body p { font-size: 13px; color: #999; line-height: 1.5; }
+.stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin-bottom: 40px; }
+.stat-box { background: rgba(255,255,255,0.05); border-radius: 10px; padding: 20px; text-align: center; border: 1px solid rgba(255,255,255,0.08); }
+.stat-value { font-size: 28px; font-weight: 700; color: #6cf; }
+.stat-label { font-size: 13px; color: #999; margin-top: 4px; }
+.nav-bar { display: flex; gap: 10px; margin-bottom: 30px; flex-wrap: wrap; }
+.nav-btn {
+  padding: 8px 18px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.15);
+  background: rgba(255,255,255,0.05); color: #ccc; cursor: pointer; font-size: 14px;
+  text-decoration: none; transition: all 0.2s;
+}
+.nav-btn:hover { background: rgba(255,255,255,0.1); }
+.nav-btn.active { background: rgba(100,200,255,0.2); border-color: #6cf; color: #fff; }
+.links { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 24px; }
+.btn {
+  display: inline-flex; align-items: center; gap: 6px;
+  background: rgba(100,200,255,0.15); color: #6cf;
+  padding: 10px 20px; border-radius: 10px; text-decoration: none;
+  font-size: 14px; border: 1px solid rgba(100,200,255,0.2);
+  transition: all 0.2s;
+}
+.btn:hover { background: rgba(100,200,255,0.25); }
+pre { font-size: 13px; color: #aaa; line-height: 1.6; white-space: pre-wrap; font-family: 'SF Mono', monospace; }
+@media (max-width: 640px) { .gallery { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <h1 id="page-title">Gallery</h1>
+    <p id="page-sub">ODM processing outputs</p>
+  </header>
+
+  <div class="nav-bar">
+    <a href="viewer.html" class="nav-btn">3D Viewer</a>
+    <a href="index.html" class="nav-btn">Portfolio</a>
+  </div>
+
+  <div class="nav-bar" id="model-tabs">
+    <a href="?model=brighton" class="nav-btn active" data-model="brighton">Brighton Beach</a>
+    <a href="?model=banana" class="nav-btn" data-model="banana">Banana</a>
+    <a href="?model=mygla" class="nav-btn" data-model="mygla">Mygla</a>
+    <a href="?model=copr" class="nav-btn" data-model="copr">Copr</a>
+    <a href="?model=aukerman" class="nav-btn" data-model="aukerman">Aukerman</a>
+    <a href="?model=sheffield" class="nav-btn" data-model="sheffield">Sheffield Park</a>
+  </div>
+
+  <div class="stats-grid" id="stats-grid"></div>
+  <div class="gallery" id="gallery-content"></div>
+
+  <div style="background: rgba(255,255,255,0.05); border-radius: 12px; padding: 24px; border: 1px solid rgba(255,255,255,0.08);">
+    <h3 style="margin-bottom: 12px;">Processing Summary</h3>
+    <pre id="stats-json">Loading stats...</pre>
+  </div>
+
+  <div class="links" id="download-links"></div>
+</div>
+
+<script>
+const models = {
+  brighton: {
+    name: 'Brighton Beach', sub: 'Aerial  DJI FC300S  GPS',
+    defaultStats: { images: 18, gsd: '-', area: '7031' },
+    ortho: 'brighton-model/odm_orthophoto.jpg',
+    orthoTif: 'brighton-model/odm_orthophoto.tif',
+    refImg: 'brighton-model/brighton_beach.jpg',
+    pdf: 'brighton-model/report.pdf',
+    obj: 'brighton-model/odm_textured_model_geo.obj',
+    statsUrl: 'brighton-model/stats.json'
+  },
+  banana: {
+    name: 'Banana', sub: 'Close-range  Nikon D300S  no GPS',
+    defaultStats: { images: 16, gsd: '-', area: '10' },
+    ortho: 'banana-model/odm_orthophoto.tif',
+    refImg: null,
+    pdf: 'banana-model/report.pdf',
+    obj: 'banana-model/odm_textured_model_geo.obj',
+    statsUrl: 'banana-model/stats.json'
+  },
+  mygla: {
+    name: 'Mygla', sub: 'Drone Aerial  DJI FC300C  GPS',
+    defaultStats: { images: 29, gsd: '-', area: '-' },
+    ortho: 'mygla-model/odm_orthophoto.tif',
+    refImg: null,
+    pdf: 'mygla-model/report.pdf',
+    obj: 'mygla-model/odm_textured_model_geo.obj',
+    statsUrl: 'mygla-model/stats.json'
+  },
+  copr: {
+    name: 'Copr', sub: 'Canon DSLR  no GPS',
+    defaultStats: { images: 41, gsd: '-', area: '-' },
+    ortho: 'copr-model/odm_orthophoto.tif',
+    refImg: null,
+    pdf: 'copr-model/report.pdf',
+    obj: 'copr-model/odm_textured_model_geo.obj',
+    statsUrl: 'copr-model/stats.json'
+  },
+  aukerman: {
+    name: 'Aukerman', sub: 'Aerial  Sony DSC  GPS  UTM17',
+    defaultStats: { images: 71, gsd: '-', area: '120000' },
+    ortho: 'aukerman-model/odm_orthophoto.tif',
+    refImg: null,
+    pdf: 'aukerman-model/report.pdf',
+    obj: 'aukerman-model/odm_textured_model_geo.obj',
+    statsUrl: 'aukerman-model/stats.json'
+  },
+  sheffield: {
+    name: 'Sheffield Park', sub: 'Aerial  DJI Phantom  GPS  Urban',
+    defaultStats: { images: 77, gsd: '-', area: '-' },
+    ortho: 'sheffield-model/odm_orthophoto.tif',
+    refImg: null,
+    pdf: 'sheffield-model/report.pdf',
+    obj: 'sheffield-model/odm_textured_model_geo.obj',
+    statsUrl: 'sheffield-model/stats.json'
+  }
+};
+
+async function init() {
+  const params = new URLSearchParams(location.search);
+  let model = params.get('model') || 'brighton';
+  if (!models[model]) model = 'brighton';
+
+  if (!params.has('model')) history.replaceState(null, '', '?model=' + model);
+
+  document.querySelectorAll('[data-model]').forEach(el => {
+    el.classList.toggle('active', el.dataset.model === model);
+  });
+
+  const m = models[model];
+  document.getElementById('page-title').textContent = m.name;
+  document.getElementById('page-sub').textContent = m.sub;
+
+  document.getElementById('stats-grid').innerHTML = `
+    <div class="stat-box"><div class="stat-value" id="s-photos">${m.defaultStats.images}</div><div class="stat-label">Input Photos</div></div>
+    <div class="stat-box"><div class="stat-value" id="s-gsd">${m.defaultStats.gsd}</div><div class="stat-label">GSD (cm/px)</div></div>
+    <div class="stat-box"><div class="stat-value" id="s-area">${m.defaultStats.area}</div><div class="stat-label">Area (m)</div></div>
+    <div class="stat-box"><div class="stat-value" id="s-time">-</div><div class="stat-label">Processing Time</div></div>
+  `;
+
+  let html = '';
+  if (m.ortho) {
+    html += '<div class="card"><a href="' + m.ortho + '" target="_blank"><img src="' + m.ortho + '" alt="Orthophoto" loading="lazy"></a><div class="card-body"><h3>Orthophoto</h3><p>Generated orthomosaic. Click for full resolution.</p></div></div>';
+  }
+  if (m.refImg) {
+    html += '<div class="card"><img src="' + m.refImg + '" alt="Reference" loading="lazy"><div class="card-body"><h3>Reference Image</h3><p>Sample reference photo from dataset.</p></div></div>';
+  }
+  document.getElementById('gallery-content').innerHTML = html;
+
+  try {
+    const resp = await fetch(m.statsUrl);
+    const s = await resp.json();
+    document.getElementById('stats-json').textContent = JSON.stringify(s, null, 2);
+    if (s.processing_time) {
+      const t = s.processing_time;
+      document.getElementById('s-time').textContent = t < 3600 ? Math.round(t/60) + 'm' : (t/3600).toFixed(1) + 'h';
+    }
+  } catch {
+    document.getElementById('stats-json').textContent = 'Stats file not available';
+  }
+
+  document.getElementById('download-links').innerHTML = [
+    '<a href="viewer.html?model=' + model + '" class="btn">3D Viewer</a>',
+    '<a href="' + m.pdf + '" target="_blank" class="btn">Report (PDF)</a>',
+    m.orthoTif ? '<a href="' + m.orthoTif + '" target="_blank" class="btn">Orthophoto (GeoTIFF)</a>' : '',
+    '<a href="' + m.obj + '" target="_blank" class="btn">OBJ Model</a>'
+  ].join('');
+}
+
+init();
+</script>
+</body>
+</html>

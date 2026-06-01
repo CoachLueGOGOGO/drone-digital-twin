@@ -1,0 +1,523 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>巡检 + 3D 模型</title>
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+  }
+}
+</script>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #1a1a2e; color: #eee; overflow: hidden; }
+#container { position: absolute; top: 0; left: 0; width: 100vw; height: 100vh; }
+
+#info-panel {
+  position: absolute; top: 20px; left: 20px; z-index: 10;
+  background: rgba(0,0,0,0.75); border-radius: 12px; padding: 16px 20px;
+  backdrop-filter: blur(8px); max-width: 320px;
+  border: 1px solid rgba(255,255,255,0.1);
+}
+#info-panel h1 { font-size: 17px; font-weight: 600; margin-bottom: 4px; }
+#info-panel .sub { font-size: 12px; color: #999; margin-bottom: 8px; }
+#info-panel .stats { font-size: 12px; color: #aaa; line-height: 1.6; }
+#info-panel .stats span { color: #6cf; }
+
+#controls {
+  position: absolute; bottom: 30px; left: 50%; transform: translateX(-50%); z-index: 10;
+  display: flex; gap: 10px;
+}
+#controls button, #controls select {
+  background: rgba(0,0,0,0.6); border: 1px solid rgba(255,255,255,0.2);
+  color: #eee; padding: 8px 16px; border-radius: 8px; cursor: pointer; font-size: 13px;
+  backdrop-filter: blur(4px); transition: all 0.2s;
+}
+#controls button:hover, #controls select:hover { border-color: #6cf; background: rgba(0,0,0,0.8); }
+#controls button.active { background: rgba(100,200,255,0.2); border-color: #6cf; }
+
+#inspection-toggle {
+  position: absolute; top: 20px; right: 20px; z-index: 15;
+  display: flex; gap: 8px; flex-direction: column; align-items: flex-end;
+}
+#inspection-toggle a {
+  background: rgba(0,0,0,0.6); border: 1px solid rgba(255,255,255,0.15);
+  color: #ccc; padding: 6px 14px; border-radius: 8px; font-size: 12px; text-decoration: none;
+  backdrop-filter: blur(4px);
+}
+#inspection-toggle a:hover { background: rgba(100,200,255,0.2); color: #fff; }
+#inspection-toggle .toggle-btn {
+  background: rgba(0,0,0,0.7); border: 1px solid rgba(255,255,255,0.2);
+  color: #eee; padding: 8px 14px; border-radius: 8px; font-size: 13px; cursor: pointer;
+  backdrop-filter: blur(4px); transition: all 0.2s;
+}
+#inspection-toggle .toggle-btn:hover { border-color: #6cf; }
+#inspection-toggle .toggle-btn.active { background: rgba(255,100,100,0.2); border-color: #f66; }
+
+#popup {
+  display: none;
+  position: absolute; bottom: 100px; left: 50%; transform: translateX(-50%); z-index: 20;
+  background: rgba(10,10,30,0.92); border: 1px solid rgba(255,255,255,0.15);
+  border-radius: 12px; padding: 16px 20px; max-width: 400px; width: 90%;
+  backdrop-filter: blur(8px);
+}
+#popup h3 { font-size: 15px; margin-bottom: 6px; }
+#popup .label { font-size: 11px; color: #888; }
+#popup .value { font-size: 13px; margin-bottom: 4px; }
+#popup .status-badge { display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 11px; font-weight: 600; }
+#popup .badge-normal { background: rgba(100,200,100,0.2); color: #6c6; }
+#popup .badge-abnormal { background: rgba(255,100,100,0.2); color: #f66; }
+#popup .badge-uncertain { background: rgba(255,200,100,0.2); color: #fc6; }
+#popup .img-preview { max-width: 100%; border-radius: 8px; margin-top: 8px; max-height: 200px; }
+#popup .close-btn {
+  position: absolute; top: 8px; right: 12px; background: none; border: none;
+  color: #888; font-size: 18px; cursor: pointer;
+}
+#popup .close-btn:hover { color: #fff; }
+#popup .legend { margin-top: 6px; font-size: 11px; color: #666; }
+
+#loading {
+  position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%); z-index: 5;
+  background: rgba(0,0,0,0.8); border-radius: 12px; padding: 20px 30px; text-align: center;
+  border: 1px solid rgba(255,255,255,0.1);
+}
+#loading p { font-size: 14px; color: #aaa; margin-top: 8px; }
+</style>
+</head>
+<body>
+
+<div id="info-panel">
+  <h1 id="model-title">Aukerman</h1>
+  <div class="sub" id="model-sub">Aerial · GPS · 71 photos</div>
+  <div class="stats">
+    面: <span id="face-count">-</span> | 顶点: <span id="vert-count">-</span>
+    | 纹理: <span id="tex-count">-</span>
+    <br>巡检点: <span id="ins-count">-</span>
+  </div>
+</div>
+
+<div id="inspection-toggle">
+  <button class="toggle-btn active" id="btn-toggle-ins">📍 巡检模式</button>
+  <select id="model-picker" style="background:rgba(0,0,0,0.7);border:1px solid rgba(255,255,255,0.15);color:#eee;padding:8px 14px;border-radius:8px;font-size:13px;">
+    <option value="aukerman">📍 Aukerman (6 巡检点)</option>
+    <option value="sheffield">🌳 Sheffield Park (8 巡检点)</option>
+  </select>
+  <a href="viewer.html?model=aukerman">← 纯模型查看</a>
+</div>
+
+<div id="controls">
+  <button id="btn-reset">🎯 复位视角</button>
+  <button id="btn-wireframe">🔲 线框</button>
+  <button id="btn-auto-rotate">🔄 自动旋转</button>
+  <select id="filter-ins">
+    <option value="all">所有巡检点</option>
+    <option value="abnormal">仅异常</option>
+    <option value="uncertain">需复核</option>
+    <option value="normal">仅正常</option>
+    <option value="vlm_crack">VLM: 疑似裂缝</option>
+    <option value="vlm_false">VLM: 已确认误报</option>
+  </select>
+</div>
+
+<div id="container"></div>
+
+<div id="popup">
+  <button class="close-btn" id="popup-close">✕</button>
+  <h3 id="popup-title">巡检点</h3>
+  <div class="label">设备编号</div>
+  <div class="value" id="popup-device"></div>
+  <div class="label">状态</div>
+  <div class="value" id="popup-status"></div>
+  <div class="label">OpenCV 检测</div>
+  <div class="value" id="popup-issue"></div>
+  <div class="label">置信度</div>
+  <div class="value" id="popup-conf"></div>
+  <div id="vlm-section" style="display:none; margin-top: 8px; padding-top: 8px; border-top: 1px solid rgba(255,255,255,0.1);">
+    <div class="label">阿里云百炼 VLM 复核</div>
+    <div class="value" id="popup-vlm-label" style="font-weight: 600;"></div>
+    <div class="value" id="popup-vlm-reason" style="font-size: 12px; color: #ccc; margin-top: 2px;"></div>
+  </div>
+  <img class="img-preview" id="popup-img" src="" style="display:none">
+  <div class="legend">点击模型上的标记查看详情</div>
+</div>
+
+<div id="loading" style="display:none">
+  <p>加载模型中...</p>
+</div>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { OBJLoader } from 'three/addons/loaders/OBJLoader.js';
+import { MTLLoader } from 'three/addons/loaders/MTLLoader.js';
+
+const MODELS = {
+  aukerman: {
+    name: 'Aukerman', sub: '71 photos · Sony DSC · GPS',
+    mtl: 'aukerman-model/odm_textured_model_geo.mtl',
+    obj: 'aukerman-model/odm_textured_model_geo.obj',
+    camPos: [400, 300, 500], gridY: -200, gridSize: 1000,
+  },
+  sheffield: {
+    name: 'Sheffield Park', sub: '77 photos · DJI Phantom · GPS · Urban',
+    mtl: 'sheffield-model/odm_textured_model_geo.mtl',
+    obj: 'sheffield-model/odm_textured_model_geo.obj',
+    camPos: [300, 200, 400], gridY: -150, gridSize: 800,
+  },
+};
+
+const params = new URLSearchParams(location.search);
+let currentModel = params.get('model') || 'aukerman';
+if (!MODELS[currentModel]) currentModel = 'aukerman';
+
+let scene, camera, renderer, controls, modelGroup;
+let inspectionGroup = null;
+let inspectionData = {};
+let allInspections = [];
+let showInspections = true;
+let markers = [];
+function getModel() { return MODELS[currentModel]; }
+
+function init() {
+  const container = document.getElementById('container');
+  
+  scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x1a1a2e);
+  camera = new THREE.PerspectiveCamera(45, window.innerWidth/window.innerHeight, 0.1, 1000);
+  
+  renderer = new THREE.WebGLRenderer({ antialias: true });
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.2;
+  container.appendChild(renderer.domElement);
+
+  controls = new OrbitControls(camera, renderer.domElement);
+  controls.enableDamping = true;
+  controls.dampingFactor = 0.1;
+  controls.autoRotate = false;
+  controls.target.set(0, 0, 0);
+  controls.maxPolarAngle = Math.PI / 2;
+
+  scene.add(new THREE.AmbientLight(0x404060, 0.5));
+  const dirLight = new THREE.DirectionalLight(0xffeedd, 2);
+  dirLight.position.set(50, 100, 50); scene.add(dirLight);
+  scene.add(new THREE.DirectionalLight(0x4488ff, 0.5).position.set(-50, 30, -50));
+
+  document.getElementById('btn-reset').addEventListener('click', resetView);
+  document.getElementById('btn-wireframe').addEventListener('click', toggleWireframe);
+  document.getElementById('btn-auto-rotate').addEventListener('click', toggleAutoRotate);
+  document.getElementById('btn-toggle-ins').addEventListener('click', toggleInspection);
+  document.getElementById('filter-ins').addEventListener('change', filterMarkers);
+  document.getElementById('popup-close').addEventListener('click', () => document.getElementById('popup').style.display = 'none');
+  
+  document.getElementById('model-picker').addEventListener('change', (e) => {
+    currentModel = e.target.value;
+    history.replaceState(null, '', '?model=' + currentModel);
+    allInspections = inspectionData[currentModel] || [];
+    if (inspectionGroup) { scene.remove(inspectionGroup); inspectionGroup = null; markers = []; }
+    loadModel();
+  });
+
+  loadInspectionData().then(() => {
+    allInspections = inspectionData[currentModel] || [];
+    loadModel();
+  });
+  animate();
+  
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') document.getElementById('popup').style.display = 'none';
+  });
+}
+
+function resetView() {
+  const cfg = getModel();
+  camera.position.set(...cfg.camPos);
+  controls.target.set(0, 0, 0);
+  controls.update();
+}
+
+function toggleWireframe() {
+  this.classList.toggle('active');
+  const on = this.classList.contains('active');
+  if (modelGroup) {
+    modelGroup.traverse((child) => {
+      if (child.isMesh && child.material) {
+        const mats = Array.isArray(child.material) ? child.material : [child.material];
+        mats.forEach(m => m.wireframe = on);
+      }
+    });
+  }
+}
+
+function toggleAutoRotate() {
+  this.classList.toggle('active');
+  controls.autoRotate = this.classList.contains('active');
+}
+
+function toggleInspection() {
+  showInspections = !showInspections;
+  this.classList.toggle('active');
+  if (inspectionGroup) inspectionGroup.visible = showInspections;
+  this.textContent = showInspections ? '📍 巡检模式' : '📍 隐藏巡检';
+}
+
+let gridHelper;
+
+function removeGrid() {
+  if (gridHelper) { scene.remove(gridHelper); gridHelper = null; }
+}
+function loadModel() {
+  const cfg = getModel();
+  document.getElementById('model-title').textContent = cfg.name;
+  document.getElementById('model-sub').textContent = cfg.sub;
+
+  document.getElementById('loading').style.display = 'block';
+  document.querySelector('#loading p').textContent = `Loading ${cfg.name}...`;
+
+  camera.position.set(...cfg.camPos);
+  controls.target.set(0, 0, 0);
+  controls.minDistance = cfg.gridSize * 0.05;
+  controls.maxDistance = cfg.gridSize * 2;
+
+  removeGrid();
+  gridHelper = new THREE.GridHelper(cfg.gridSize, 20, 0x4488ff, 0x334466);
+  gridHelper.position.y = cfg.gridY;
+  scene.add(gridHelper);
+  
+  document.getElementById('model-picker').value = currentModel;
+
+  new MTLLoader().setMaterialOptions({ side: THREE.DoubleSide }).load(cfg.mtl, (materials) => {
+    materials.preload();
+    new OBJLoader().setMaterials(materials).load(cfg.obj, (object) => {
+      const box = new THREE.Box3().setFromObject(object);
+      const center = box.getCenter(new THREE.Vector3());
+      const size = box.getSize(new THREE.Vector3());
+      const cfg2 = getModel();
+      const scale = (cfg2.gridSize * 0.4) / Math.max(size.x, size.y, size.z);
+      object.position.sub(center);
+      object.position.y += size.y * scale / 2 - cfg2.gridY;
+      object.scale.setScalar(scale);
+      
+      modelGroup = object;
+      scene.add(object);
+      
+      let faces = 0, verts = 0, texCount = 0;
+      object.traverse((child) => {
+        if (child.isMesh) {
+          if (child.geometry.index) faces += child.geometry.index.count / 3;
+          else if (child.geometry.attributes.position) faces += child.geometry.attributes.position.count / 3;
+          verts += child.geometry.attributes.position ? child.geometry.attributes.position.count : 0;
+          if (child.material) {
+            const mats = Array.isArray(child.material) ? child.material : [child.material];
+            texCount += mats.filter(m => m.map).length;
+          }
+        }
+      });
+      document.getElementById('face-count').textContent = Math.round(faces).toLocaleString();
+      document.getElementById('vert-count').textContent = Math.round(verts).toLocaleString();
+      document.getElementById('tex-count').textContent = texCount;
+      document.getElementById('loading').style.display = 'none';
+      buildInspectionMarkers();
+    },
+    (xhr) => {
+      if (xhr.total) {
+        const pct = Math.round(xhr.loaded / xhr.total * 100);
+        document.querySelector('#loading p').textContent = `Loading ${cfg.name}... ${pct}%`;
+      }
+    },
+    (err) => {
+      document.querySelector('#loading p').textContent = 'Failed to load model';
+      console.error(err);
+    });
+  });
+}
+
+async function loadInspectionData() {
+  try {
+    const res = await fetch('inspection_data.json');
+    inspectionData = await res.json();
+    document.getElementById('ins-count').textContent = (inspectionData[currentModel] || []).length;
+  } catch (e) {
+    console.warn('No inspection data:', e);
+    inspectionData = {};
+  }
+}
+
+function getStatusColor(status) {
+  switch(status) {
+    case 'abnormal': return 0xff4444;
+    case 'uncertain': return 0xffaa44;
+    case 'normal': return 0x44ff44;
+    default: return 0x888888;
+  }
+}
+
+function getStatusEmoji(status) {
+  switch(status) {
+    case 'abnormal': return '🔴';
+    case 'uncertain': return '🟡';
+    case 'normal': return '🟢';
+    default: return '⚪';
+  }
+}
+
+function buildInspectionMarkers() {
+  if (!modelGroup || allInspections.length === 0) {
+    document.getElementById('ins-count').textContent = (allInspections || []).length;
+    return;
+  }
+  
+  if (inspectionGroup) {
+    if (modelGroup) modelGroup.remove(inspectionGroup);
+    inspectionGroup = null;
+  }
+  
+  inspectionGroup = new THREE.Group();
+  markers = [];
+
+  allInspections.forEach((point, idx) => {
+    const color = getStatusColor(point.status);
+    const pos = new THREE.Vector3(point.position.x, point.position.y, point.position.z);
+    
+    // Pulsating sphere
+    const sphereGeom = new THREE.SphereGeometry(5, 16, 16);
+    const sphereMat = new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.9 });
+    const sphere = new THREE.Mesh(sphereGeom, sphereMat);
+    sphere.position.copy(pos);
+    sphere.userData = { idx, point, originalY: pos.y };
+    inspectionGroup.add(sphere);
+
+    // Cone pointer below the sphere
+    const coneGeom = new THREE.ConeGeometry(3, 8, 8);
+    const coneMat = new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.7 });
+    const cone = new THREE.Mesh(coneGeom, coneMat);
+    cone.position.set(pos.x, pos.y - 10, pos.z);
+    cone.rotation.x = Math.PI;
+    inspectionGroup.add(cone);
+
+    // Outer ring (hover effect will animate this)
+    const ringGeom = new THREE.RingGeometry(6, 7, 24);
+    const ringMat = new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.3, side: THREE.DoubleSide });
+    const ring = new THREE.Mesh(ringGeom, ringMat);
+    ring.position.set(pos.x, pos.y, pos.z);
+    ring.lookAt(camera.position);
+    ring.userData = { idx };
+    inspectionGroup.add(ring);
+
+    markers.push({ sphere, cone, ring, point, pos });
+  });
+
+  modelGroup.add(inspectionGroup);
+  
+  // Raycaster for click detection
+  const raycaster = new THREE.Raycaster();
+  const pointer = new THREE.Vector2();
+  
+  renderer.domElement.addEventListener('click', (event) => {
+    const rect = renderer.domElement.getBoundingClientRect();
+    pointer.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
+    pointer.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
+    
+    raycaster.setFromCamera(pointer, camera);
+    const spheres = markers.map(m => m.sphere);
+    const intersects = raycaster.intersectObjects(spheres);
+    
+    if (intersects.length > 0) {
+      const hit = intersects[0].object;
+      const data = hit.userData.point;
+      if (data) showPopup(data);
+    }
+  });
+  
+  document.getElementById('ins-count').textContent = allInspections.length;
+  filterMarkers();
+}
+
+function filterMarkers() {
+  const filter = document.getElementById('filter-ins').value;
+  markers.forEach(m => {
+    let visible = filter === 'all';
+    if (filter === 'vlm_crack') visible = m.point.vlm && m.point.vlm.label === 'true_crack_like';
+    else if (filter === 'vlm_false') visible = m.point.vlm && m.point.vlm.label.startsWith('false_');
+    else if (!visible) visible = m.point.status === filter;
+    
+    m.sphere.visible = visible;
+    m.cone.visible = visible;
+    m.ring.visible = visible;
+  });
+}
+
+function showPopup(data) {
+  const popup = document.getElementById('popup');
+  const badgeClass = data.status === 'abnormal' ? 'badge-abnormal' : 
+                     data.status === 'uncertain' ? 'badge-uncertain' : 'badge-normal';
+  
+  document.getElementById('popup-title').innerHTML = `${getStatusEmoji(data.status)} ${data.name}`;
+  document.getElementById('popup-device').textContent = `${data.checkpoint_id} | ${data.id}`;
+  document.getElementById('popup-status').innerHTML = `<span class="status-badge ${badgeClass}">${data.status}</span>`;
+  document.getElementById('popup-issue').textContent = data.issue;
+  document.getElementById('popup-conf').textContent = `${(data.confidence * 100).toFixed(0)}%`;
+  
+  const vlmSection = document.getElementById('vlm-section');
+  if (data.vlm) {
+    const labelEl = document.getElementById('popup-vlm-label');
+    const reasonEl = document.getElementById('popup-vlm-reason');
+    
+    let emoji = '⚪';
+    if (data.vlm.label === 'true_crack_like') emoji = '🔴';
+    else if (data.vlm.label.startsWith('false_')) emoji = '🟢';
+    
+    labelEl.innerHTML = `${emoji} ${data.vlm.label_cn} (${(data.vlm.confidence * 100).toFixed(0)}%)`;
+    reasonEl.textContent = data.vlm.reason;
+    vlmSection.style.display = 'block';
+  } else {
+    vlmSection.style.display = 'none';
+  }
+  
+  const img = document.getElementById('popup-img');
+  if (data.image) {
+    img.src = data.image;
+    img.style.display = 'block';
+  } else {
+    img.style.display = 'none';
+  }
+  
+  popup.style.display = 'block';
+}
+
+function animate() {
+  requestAnimationFrame(animate);
+  controls.update();
+  
+  // Pulsate markers
+  if (markers && markers.length > 0) {
+    const t = Date.now() / 1000;
+    markers.forEach(m => {
+      if (m.sphere.visible) {
+        const scale = 1 + 0.15 * Math.sin(t * 2 + m.idx);
+        m.sphere.scale.setScalar(scale);
+        // Float effect
+        m.sphere.position.y = m.pos.y + 2 * Math.sin(t * 1.5 + m.idx);
+        m.cone.position.y = m.sphere.position.y - 10;
+      }
+    });
+  }
+  
+  renderer.render(scene, camera);
+}
+
+window.addEventListener('resize', () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
+
+init();
+</script>
+</body>
+</html>

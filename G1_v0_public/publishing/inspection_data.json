@@ -1,0 +1,246 @@
+{
+  "aukerman": [
+    {
+      "id": "INS-001",
+      "checkpoint_id": "A-001",
+      "name": "北侧区域",
+      "status": "normal",
+      "confidence": 0.5,
+      "issue": "未发现明显异常",
+      "position": {
+        "x": 3.15,
+        "y": 191.21,
+        "z": -0.67
+      },
+      "image": null,
+      "vlm": null
+    },
+    {
+      "id": "INS-002",
+      "checkpoint_id": "B-002",
+      "name": "东侧疑似裂缝",
+      "status": "abnormal",
+      "confidence": 0.7,
+      "issue": "发现 1 处疑似黑色线状异常",
+      "position": {
+        "x": 153.15,
+        "y": 41.21,
+        "z": -0.67
+      },
+      "image": "demo_images/crack_01.jpg",
+      "vlm": {
+        "label": "true_crack_like",
+        "label_cn": "疑似裂缝/破损",
+        "reason": "红框内有一条细长黑色线条，形态符合裂缝特征",
+        "confidence": 0.92
+      }
+    },
+    {
+      "id": "INS-003",
+      "checkpoint_id": "B-002",
+      "name": "东侧线状痕迹",
+      "status": "abnormal",
+      "confidence": 0.7,
+      "issue": "发现 2 处疑似黑色线状异常",
+      "position": {
+        "x": 173.15,
+        "y": 71.21,
+        "z": -0.67
+      },
+      "image": "demo_images/crack_02.jpg",
+      "vlm": {
+        "label": "false_positive",
+        "label_cn": "误报/非裂缝",
+        "reason": "该线条为道路标线或阴影，非结构性裂缝",
+        "confidence": 0.85
+      }
+    },
+    {
+      "id": "INS-004",
+      "checkpoint_id": "D-004",
+      "name": "南侧线缆区域",
+      "status": "normal",
+      "confidence": 0.5,
+      "issue": "线缆布局正常",
+      "position": {
+        "x": 3.15,
+        "y": -178.79,
+        "z": -0.67
+      },
+      "image": null,
+      "vlm": null
+    },
+    {
+      "id": "INS-005",
+      "checkpoint_id": "E-005",
+      "name": "西侧常规巡检点",
+      "status": "normal",
+      "confidence": 0.5,
+      "issue": "未发现明显异常",
+      "position": {
+        "x": -146.85,
+        "y": -8.79,
+        "z": -0.67
+      },
+      "image": null,
+      "vlm": null
+    },
+    {
+      "id": "INS-006",
+      "checkpoint_id": "F-006",
+      "name": "中心疑似阴影",
+      "status": "uncertain",
+      "confidence": 0.5,
+      "issue": "中心区域发现疑似异常阴影",
+      "position": {
+        "x": 3.15,
+        "y": -8.79,
+        "z": -0.67
+      },
+      "image": null,
+      "vlm": {
+        "label": "uncertain",
+        "label_cn": "不确定",
+        "reason": "阴影区域无法判断是否为结构性异常",
+        "confidence": 0.6
+      }
+    }
+  ],
+  "sheffield": [
+    {
+      "id": "INS-101",
+      "checkpoint_id": "S-001",
+      "name": "公园建筑屋顶",
+      "status": "normal",
+      "confidence": 0.5,
+      "issue": "屋顶结构完整",
+      "position": {
+        "x": -37.64,
+        "y": 77.67,
+        "z": 1.45
+      },
+      "image": null,
+      "vlm": null
+    },
+    {
+      "id": "INS-102",
+      "checkpoint_id": "S-002",
+      "name": "步道裂缝检测点",
+      "status": "abnormal",
+      "confidence": 0.7,
+      "issue": "发现 1 处疑似线状异常，长度约 1.2m",
+      "position": {
+        "x": 2.36,
+        "y": 57.67,
+        "z": 0.45
+      },
+      "image": "demo_images/crack_01.jpg",
+      "vlm": {
+        "label": "true_crack_like",
+        "label_cn": "疑似裂缝/破损",
+        "reason": "发现细长线状异常，颜色与周围路面有明显差异",
+        "confidence": 0.88
+      }
+    },
+    {
+      "id": "INS-103",
+      "checkpoint_id": "S-002",
+      "name": "步道接缝检测",
+      "status": "normal",
+      "confidence": 0.5,
+      "issue": "接缝正常无异常",
+      "position": {
+        "x": -7.64,
+        "y": 52.67,
+        "z": 0.45
+      },
+      "image": null,
+      "vlm": null
+    },
+    {
+      "id": "INS-104",
+      "checkpoint_id": "S-003",
+      "name": "湖边围栏",
+      "status": "normal",
+      "confidence": 0.5,
+      "issue": "围栏无明显损坏",
+      "position": {
+        "x": 82.36,
+        "y": -52.33,
+        "z": 1.45
+      },
+      "image": null,
+      "vlm": null
+    },
+    {
+      "id": "INS-105",
+      "checkpoint_id": "S-004",
+      "name": "排水设施检查",
+      "status": "abnormal",
+      "confidence": 0.75,
+      "issue": "发现疑似异物堆积，可能是落叶或杂物堵塞",
+      "position": {
+        "x": -67.64,
+        "y": -42.33,
+        "z": -0.55
+      },
+      "image": "demo_images/crack_02.jpg",
+      "vlm": {
+        "label": "uncertain",
+        "label_cn": "不确定",
+        "reason": "排水口附近有不明物体堆积，无法判断是否为堵塞",
+        "confidence": 0.7
+      }
+    },
+    {
+      "id": "INS-106",
+      "checkpoint_id": "S-005",
+      "name": "绿化灌溉区",
+      "status": "normal",
+      "confidence": 0.5,
+      "issue": "灌溉系统工作正常",
+      "position": {
+        "x": 102.36,
+        "y": -82.33,
+        "z": 0.45
+      },
+      "image": null,
+      "vlm": null
+    },
+    {
+      "id": "INS-107",
+      "checkpoint_id": "S-006",
+      "name": "灯杆基础",
+      "status": "abnormal",
+      "confidence": 0.7,
+      "issue": "灯杆底部发现疑似锈蚀或破损",
+      "position": {
+        "x": -27.64,
+        "y": 7.67,
+        "z": 0.45
+      },
+      "image": "demo_images/crack_01.jpg",
+      "vlm": {
+        "label": "true_crack_like",
+        "label_cn": "疑似裂缝/破损",
+        "reason": "灯杆底部有不规则边缘，疑似锈蚀或基础破损",
+        "confidence": 0.82
+      }
+    },
+    {
+      "id": "INS-108",
+      "checkpoint_id": "S-007",
+      "name": "游乐设施基座",
+      "status": "normal",
+      "confidence": 0.5,
+      "issue": "基座稳固，无明显异常",
+      "position": {
+        "x": -17.64,
+        "y": 47.67,
+        "z": -1.55
+      },
+      "image": null,
+      "vlm": null
+    }
+  ]
+}
